@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, ClipboardCheck, Flag, Layers3 } from 'lucide-react'
 import { Link, NavLink, Outlet, useOutletContext, useParams } from 'react-router-dom'
 import { listAll } from '../api'
+import javaCourseLogo from '../assets/java-course-logo.png'
+import javaWordmark from '../assets/java-wordmark.png'
+import rustCourseLogo from '../assets/rust-course-logo.png'
 import { usePreferences, useSession } from '../contexts'
 import { byPosition, courseDescription, courseUrl, isUuid, LANGUAGES, lessonText, lessonUrl, TASK_TYPES, taskUrl } from '../domain'
 import { Material } from '../Material'
@@ -21,8 +24,22 @@ export function Catalog() {
   return <>
     <Heading eyebrow="Обучение" title="Каталог курсов" description="Выберите курс и переходите от теории к практике." />
     <section className={`catalog-banner lang-${language.toLowerCase()}`} aria-label={`Курсы по ${LANGUAGES[language].name}`}>
-      <div><span className="eyebrow">Язык обучения</span><h2>{LANGUAGES[language].name}</h2></div>
-      <div className="banner-icon"><LanguageIcon language={language} size={78} /></div>
+      <h2 className="catalog-language">
+        {language === 'JAVA'
+          ? <>
+            <svg className="absolute" width="0" height="0" aria-hidden="true">
+              <filter id="java-dark-wordmark" colorInterpolationFilters="sRGB">
+                <feColorMatrix type="matrix" values="
+                  0 0 -1.016807 0 1.016807
+                  0 0 -0.117647 0 0.576471
+                  0 0  0.529412 0 0.031373
+                  0 0  0        1 0" />
+              </filter>
+            </svg>
+            <img className="java-wordmark" src={javaWordmark} alt="Java" width={424} height={224} />
+          </>
+          : <><LanguageIcon language="RUST" size={104} /><span>Rust</span></>}
+      </h2>
     </section>
     <div className="section-title"><h2>Доступные курсы</h2>{catalog.data && <span className="count">{courses.length}</span>}</div>
     <RequestProblem resource={catalog} />
@@ -41,7 +58,9 @@ function CourseCard({ course }) {
   const solved = new Set([...(data?.solvedTasks || []), ...(progress[course.id]?.solvedTasks || [])]).size
 
   return <article className="course-card panel">
-    <div className={`course-icon lang-${course.language.toLowerCase()}`}><LanguageIcon language={course.language} size={23} /></div>
+    <div className={`course-icon lang-${course.language.toLowerCase()}`}>
+      <img src={course.language === 'RUST' ? rustCourseLogo : javaCourseLogo} width={45} height={45} alt="" />
+    </div>
     <div><h3><Link to={courseUrl(course.id)}>{course.title}</Link></h3><p className="course-description">{courseDescription(course)}</p></div>
     {student && (data ? <div className="course-progress">
       <div><span>Уроки</span><span>{done} / {data.totalLessons}</span></div>

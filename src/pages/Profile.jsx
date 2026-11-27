@@ -1,11 +1,14 @@
 import { useState } from 'react'
-import { Camera, KeyRound, UserRound } from 'lucide-react'
+import { KeyRound, Mail } from 'lucide-react'
 import { useParams } from 'react-router-dom'
 import { errorMessage, listAll } from '../api'
 import { useSession } from '../contexts'
-import { LANGUAGES, safeUrl } from '../domain'
+import { LANGUAGES } from '../domain'
 import { useAction, useResource } from '../hooks'
+import { AvatarEditor, ProfileAvatar } from './AvatarEditor'
 import { Field, Heading, LanguageIcon, Loading, Notice, PasswordField, ProblemPage, RequestProblem } from '../ui'
+
+const loadEmail = (api, signal) => api('/api/auth/email', { signal })
 
 const loadAccount = async (api, signal) => {
   try { return await api('/api/users/me', { signal }) }
@@ -26,6 +29,7 @@ async function loadStatistics(api, signal, language) {
 
 export function ProfilePage() {
   const { username } = useParams()
+  const [editingAvatar, setEditingAvatar] = useState(false)
   const { identity, account } = useSession()
   const own = !username || username.toLowerCase() === identity.username?.toLowerCase()
   const shouldLoad = own && (account === undefined || (account === null && identity.roles.includes('admin')))
@@ -38,9 +42,11 @@ export function ProfilePage() {
     <Heading eyebrow="Рабочая область" title="Мой профиль" />
     <div className="profile-layout">
       <div className="stack">
-        <ProfileForm account={current} />
-        {current && <><AvatarForm account={current} /><SettingsForm account={current} /></>}
+        <ProfileForm account={current} onEditAvatar={() => setEditingAvatar(true)} />
+        <EmailSettings />
+        {current && <SettingsForm account={current} />}
         <PasswordSettings />
+        {editingAvatar && <AvatarEditor profile={current?.profile} onClose={() => setEditingAvatar(false)} />}
       </div>
       {identity.roles.includes('student') && <section>
         <div className="section-title"><h2>Статистика обучения</h2></div>
@@ -50,16 +56,13 @@ export function ProfilePage() {
   </>
 }
 
-function ProfileForm({ account }) {
+function ProfileForm({ account, onEditAvatar }) {
   const { api, identity, setAccount } = useSession()
   const [displayName, setDisplayName] = useState(account?.profile?.displayName || identity.username || '')
   const [bio, setBio] = useState(account?.profile?.bio || '')
   const [saved, setSaved] = useState(false)
   const [invalid, setInvalid] = useState(false)
   const action = useAction()
-  const avatar = safeUrl(account?.profile?.avatarUrl)
-  const storedName = account?.profile?.displayName || identity.username || ''
-  const initials = storedName.trim().split(/\s+/).slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase()
 
   function submit(event) {
     event.preventDefault()
@@ -77,7 +80,10 @@ function ProfileForm({ account }) {
   }
 
   return <form className="panel card-padding stack" noValidate onSubmit={submit}>
-    <div className="profile-header"><Avatar key={avatar} url={avatar} initials={initials} />
+    <div className="profile-header">
+      <button type="button" className="avatar" onClick={onEditAvatar} aria-label="Изменить аватар" title="Изменить аватар">
+        <ProfileAvatar profile={account?.profile} />
+      </button>
       <div><h2>{account ? 'Личные данные' : 'Создание профиля'}</h2><p className="muted">{identity.username && `@${identity.username}`}</p></div>
     </div>
     <Field label="Отображаемое имя" value={displayName} required maxLength={100} error={invalid ? 'Введите отображаемое имя.' : undefined}
@@ -90,44 +96,56 @@ function ProfileForm({ account }) {
   </form>
 }
 
-function Avatar({ url, initials }) {
-  const [failed, setFailed] = useState(false)
-  return <div className="avatar">{url && !failed
-    ? <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
-    : initials || <UserRound size={30} />}</div>
-}
-
-function AvatarForm({ account }) {
-  const { api, setAccount } = useSession()
-  const [url, setUrl] = useState(account.profile.avatarUrl || '')
-  const [error, setError] = useState(null)
-  const [saved, setSaved] = useState(false)
+function EmailSettings() {
+  const { api } = useSession()
+  const resource = useResource('email', loadEmail)
+  const [savedEmail, setSavedEmail] = useState(null)
+  const [newEmail, setNewEmail] = useState('')
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [validation, setValidation] = useState(null)
   const action = useAction()
+  const email = savedEmail ?? resource.data?.email
 
-  function save(value) {
-    setSaved(false)
-    if (value && !safeUrl(value)) { setError('Укажите безопасный URL изображения.'); return }
-    setError(null)
+  function submit(event) {
+    event.preventDefault()
+    const address = newEmail.trim()
+    setValidation(null)
+    action.clear()
+    if (!/^[^\s@]+@[^\s@]+$/.test(address) || !currentPassword.trim()) {
+      setValidation('Укажите новый email и текущий пароль.')
+      return
+    }
     action.run(async () => {
-      const result = await api('/api/users/me/avatar', { method: 'PUT', body: { url: value || null } })
-      setAccount(previous => previous
-        ? { ...previous, profile: { ...previous.profile, avatarUrl: result.profile.avatarUrl } }
-        : result)
-      setUrl(result.profile.avatarUrl || '')
-      setSaved(true)
+      const result = await api('/api/auth/email', { method: 'PUT', body: { email: address, currentPassword } })
+      setSavedEmail(result.email)
+      setNewEmail('')
+      setCurrentPassword('')
+    }, error => {
+      if (error.status === 422) return 'Неверный текущий пароль.'
+      if (error.status === 409) return 'Этот адрес уже используется другим аккаунтом.'
+      return errorMessage(error)
     })
   }
 
-  return <form className="panel card-padding stack" noValidate onSubmit={event => { event.preventDefault(); save(url.trim()) }}>
-    <h2 className="flex items-center gap-2"><Camera size={19} /> Аватар</h2>
-    <Field label="URL изображения" type="url" value={url} maxLength={2048} error={error}
-      onChange={event => { setUrl(event.target.value); setError(null); setSaved(false) }} />
-    <div className="actions">
-      <button className="button button--primary" type="submit" disabled={action.blocked}>{action.busy ? 'Сохраняем…' : 'Сохранить аватар'}</button>
-      {account.profile.avatarUrl && <button className="button button--secondary" type="button" disabled={action.blocked} onClick={() => save('')}>Удалить аватар</button>}
-    </div>
-    <Notice tone="error">{action.error}</Notice>{saved && <Notice tone="success">Аватар обновлён.</Notice>}
-  </form>
+  return <section className="panel card-padding stack">
+    <h2 className="flex items-center gap-2"><Mail size={19} /> Электронная почта</h2>
+    {email === undefined ? <RequestProblem resource={resource} /> : <>
+      <Field label="Текущий email" type="email" value={email} readOnly />
+      <form className="stack" noValidate onSubmit={submit}>
+        <Field label="Новый email" type="email" value={newEmail} autoComplete="email" maxLength={254} required
+          onChange={event => { setNewEmail(event.target.value); setValidation(null); action.clear() }} />
+        <PasswordField label="Текущий пароль" value={currentPassword} autoComplete="current-password"
+          maxLength={1024} required onChange={event => {
+            setCurrentPassword(event.target.value); setValidation(null); action.clear()
+          }} />
+        <button type="submit" className="button button--primary self-start" disabled={action.blocked}>
+          {action.busy ? 'Сохраняем…' : 'Изменить email'}
+        </button>
+        <Notice tone="error">{validation || action.error}</Notice>
+        {savedEmail && !newEmail && <Notice tone="success">Электронная почта изменена.</Notice>}
+      </form>
+    </>}
+  </section>
 }
 
 function SettingsForm({ account }) {

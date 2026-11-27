@@ -11,7 +11,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = 'GET', body, token, signal } = {}) {
+export async function request(path, { method = 'GET', body, token, signal, withSession = false } = {}) {
   if (!validGateway || !path.startsWith('/api/')) throw new ApiError(0)
   const headers = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -19,7 +19,7 @@ export async function request(path, { method = 'GET', body, token, signal } = {}
   let response
   try {
     response = await fetch(new URL(path, gateway.origin), {
-      method, headers, signal, credentials: 'omit', redirect: 'error', cache: 'no-store',
+      method, headers, signal, credentials: withSession ? 'include' : 'omit', redirect: 'error', cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch (error) {

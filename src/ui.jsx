@@ -1,11 +1,14 @@
 import { useId, useState } from 'react'
-import { AlertCircle, ArrowLeft, Check, Coffee, Cog, Eye, EyeOff, LoaderCircle } from 'lucide-react'
+import { AlertCircle, ArrowLeft, Check, Eye, EyeOff, LoaderCircle } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { errorMessage } from './api'
+import javaMark from './assets/java-mark.png'
+import rustMark from './assets/rust-mark.svg'
 
 export function LanguageIcon({ language, size = 19 }) {
-  const Icon = language === 'RUST' ? Cog : Coffee
-  return <Icon size={size} aria-hidden="true" />
+  const rust = language === 'RUST'
+  return <img className={rust ? 'language-icon language-icon--rust' : 'language-icon'}
+    src={rust ? rustMark : javaMark} width={size} height={size} alt="" />
 }
 
 export function Heading({ title, description, children, eyebrow }) {

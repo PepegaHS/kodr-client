@@ -6,7 +6,8 @@ import {
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { usePreferences, useSession } from './contexts'
 import { LANGUAGES, profileUrl } from './domain'
-import { LanguageIcon } from './ui'
+import { useAction } from './hooks'
+import { LanguageIcon, Notice } from './ui'
 
 export function Brand() {
   return <Link to="/" className="brand" aria-label="Kodr, главная"><span className="brand-icon"><Code2 size={21} /></span><span>Kodr<span className="brand-dot">.</span></span></Link>
@@ -94,7 +95,7 @@ function SideLink({ icon: Icon, to, children, end, onClick }) {
 }
 
 export function Shell() {
-  const { identity, account, endSession, hasDraft } = useSession()
+  const { identity, account, logout, hasDraft } = useSession()
   const location = useLocation()
   const [drawerRoute, setDrawerRoute] = useState(null)
   const drawer = drawerRoute === location.key
@@ -108,9 +109,11 @@ export function Shell() {
   const displayName = account?.profile?.displayName || identity.username || 'Профиль'
   const canStudy = identity.roles.includes('student')
 
-  function logout() {
+  const logoutAction = useAction()
+
+  function signOut() {
     if (hasDraft() && !window.confirm('При выходе черновики решений будут удалены. Выйти?')) return
-    endSession()
+    logoutAction.run(logout)
   }
 
   return <div className="workspace" onKeyDown={event => {
@@ -143,9 +146,10 @@ export function Shell() {
             aria-expanded={drawer} aria-controls="workspace-navigation" aria-label="Открыть навигацию"><Menu size={22} /></button>
           <Link className="account-link" to={profileUrl(identity.username)}><UserRound size={17} aria-hidden="true" /><span>{displayName}</span></Link>
         </div>
-        <div className="topbar-actions"><ThemeButton /><LanguageMenu /><button type="button" className="button button--secondary logout" onClick={logout} aria-label="Выйти" title="Выйти"><LogOut size={17} /><span>Выйти</span></button></div>
+        <div className="topbar-actions"><ThemeButton /><LanguageMenu /><button type="button" className="button button--secondary logout" onClick={signOut} disabled={logoutAction.blocked} aria-label="Выйти" title="Выйти"><LogOut size={17} /><span>Выйти</span></button></div>
       </header>
       <main className="workspace-main" id="main" tabIndex={-1}>
+        <Notice tone="error">{logoutAction.error}</Notice>
         {account === null && !identity.roles.includes('admin') && !location.pathname.startsWith('/profile') && <div className="onboarding panel">
           <div><strong>Настройте свой профиль</strong><p>Укажите имя, которое будет отображаться в Kodr.</p></div>
           <Link className="button button--secondary" to="/profile">Создать профиль <ArrowRight size={16} /></Link>
