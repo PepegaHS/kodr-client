@@ -1,0 +1,78 @@
+@import "tailwindcss";
+@import "./App.css";
+
+@theme {
+  --font-sans: "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "DejaVu Sans Mono", monospace;
+}
+
+:root {
+  color-scheme: light;
+  --canvas: #f6f8fa;
+  --surface: #ffffff;
+  --sidebar: #f0f3f6;
+  --soft: #edf1f5;
+  --code: #f1f4f7;
+  --line: #dbe2e9;
+  --text: #192437;
+  --muted: #506076;
+  --subtle: #617287;
+  --accent: #2259ca;
+  --accent-hover: #194caf;
+  --accent-ink: #fff;
+  --accent-soft: #e3edff;
+  --current: #194fae;
+  --positive: #15724d;
+  --positive-bg: #e4f4ea;
+  --negative: #a52d3a;
+  --negative-bg: #fbecef;
+  --warning: #805003;
+  --warning-bg: #fff3d8;
+  --rust: #aa4c27;
+  --rust-soft: #faede4;
+  --shadow: 0 16px 48px #16234124;
+  --radius: 14px;
+  --focus: #2863d3;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #111720;
+  --surface: #181f2b;
+  --sidebar: #141b25;
+  --soft: #202a38;
+  --code: #111923;
+  --line: #2d3949;
+  --text: #ecf2f9;
+  --muted: #a1aec0;
+  --subtle: #8f9fb3;
+  --accent: #81a8ff;
+  --accent-hover: #a6c1ff;
+  --accent-ink: #101b30;
+  --accent-soft: #202f50;
+  --current: #a5c0ff;
+  --positive: #8cddb4;
+  --positive-bg: #1a332c;
+  --negative: #ffabb3;
+  --negative-bg: #3a242c;
+  --warning: #f4cd83;
+  --warning-bg: #3c3020;
+  --rust: #f6aa82;
+  --rust-soft: #392923;
+  --shadow: 0 16px 48px #070c18a0;
+  --focus: #a9c3ff;
+}
+
+@layer base {
+  html { min-width: 320px; }
+  body { margin: 0; min-height: 100vh; background: var(--canvas); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.55; }
+  a, button, summary { -webkit-tap-highlight-color: transparent; }
+  button:not(:disabled), summary, select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  ::selection { background: var(--accent-soft); color: var(--current); }
+  h1, h2, h3 { color: var(--text); font-weight: 700; line-height: 1.22; }
+  h1 { font-size: clamp(2rem, 4.15vw, 3.25rem); letter-spacing: -.045em; overflow-wrap: anywhere; }
+  h2 { font-size: 1.22rem; letter-spacing: -.018em; }
+  h3 { font-size: 1.05rem; }
+  p, dd, li, summary { overflow-wrap: anywhere; }
+}
